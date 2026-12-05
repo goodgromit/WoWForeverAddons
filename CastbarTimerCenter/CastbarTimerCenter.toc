@@ -1,0 +1,7 @@
+## Interface: 16001
+## Title: Castbar Timer Center
+## Notes: Centers cast timers on player, target, and focus cast bars.
+## Author: Warbringer
+## Version: 1.3
+
+CastbarTimerCenter.lua
