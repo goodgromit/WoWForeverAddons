@@ -4,3 +4,6 @@
 [submodule "autoswitchrep_forever"]
 	path = autoswitchrep_forever
 	url = https://github.com/goodgromit/autoswitchrep_forever.git
+[submodule "RecipeSkillLevels"]
+	path = RecipeSkillLevels
+	url = https://github.com/goodgromit/RecipeSkillLevels.git
