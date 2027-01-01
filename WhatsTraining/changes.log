@@ -1,3 +1,18 @@
+* 12.0.0
+    - Add sources for recipes
+    - Forever: collapsing spell and weapon skill sections (Thanks to Krumm123 on GitHub!)
+    - Optimizations (Thanks to Merryfett on GitHub!)
+    - Updated Russian (ruRU) localization (Thanks to vulpeep on GitHub!)
+    - Updated Traditional Chinese (zhTW) localization (Thanks to  arithmandar on GitHub!)
+    - Updated German (deDE) localization (Thanks to byi77 on GitHub!)
+
+* 11.4.11
+    - Fix some Skyborne Druid quests not showing up
+
+* 11.4.10
+    - Fix some gamepad errors
+    - Fix issue with broker display showing when it shouldn't
+
 * 11.4.9
     - Add more sources for some Forever recipes that didn't have enough data
     - Fix Rogue Shank ranks (Thanks to cubicroots on GitHub!)

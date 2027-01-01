@@ -1,7 +1,7 @@
 local ADDON_NAME, FDJ = ...
 FDJ = FDJ or _G.ForeverDungeonJournal_NS
 
--- Traditional Chinese (Taiwan) content, converted from zhCN with zhTW terms.
+
 FDJ.ContentLocales = FDJ.ContentLocales or {}
 FDJ.ContentLocales.zhTW = FDJ.ContentLocales.zhTW or {}
 
@@ -49,12 +49,13 @@ FDJ.ContentLocales.zhTW.dungeons = {
 }
 
 FDJ.ContentLocales.zhTW.slotParts = {
-    -- isalien (2.1.1): relics (Wowhead Forever, the drop tables in this language)
+
     ["Relic"] = "聖物",
-    ["Libram"] = "聖契",
+    ["Libram"] = "聖契", ["Idol"] = "雕像",
     ["Totem"] = "圖騰",
     ["Chest"] = "胸部", ["Leather"] = "皮甲", ["Wrist"] = "手腕", ["Cloth"] = "布甲",
-    ["Back"] = "背部", ["Waist"] = "腰部", ["Mail"] = "鎖甲", ["Hands"] = "手",
+    ["Back"] = "背部", ["Waist"] = "腰部", ["Mail"] = "鎖甲", ["Plate"] = "鎧甲", ["Hands"] = "手",
+    ["Recipe"] = "配方", ["Leatherworking"] = "製皮", ["Blacksmithing"] = "鍛造", ["Tailoring"] = "裁縫", ["Enchanting"] = "附魔", ["Alchemy"] = "鍊金術", ["First Aid"] = "急救", ["Cooking"] = "烹飪",
     ["Feet"] = "腳", ["Legs"] = "腿部", ["Neck"] = "頸部", ["Finger"] = "手指",
     ["Trinket"] = "飾品", ["Bag"] = "揹包", ["Quiver"] = "箭袋", ["Ammo Pouch"] = "彈藥包", ["One-Hand"] = "單手", ["Main Hand"] = "主手",
     ["Off Hand"] = "副手", ["Two-Hand"] = "雙手", ["Dagger"] = "匕首", ["Sword"] = "劍",
@@ -66,7 +67,7 @@ FDJ.ContentLocales.zhTW.slotParts = {
 }
 
 FDJ.ContentLocales.zhTW.bosses = {
-    -- Official client names (Wowhead Forever database, 2026-10-03).
+
     ["Lord Cobrahn"] = "考布萊恩",
     ["Lady Anacondra"] = "安娜科德拉",
     ["Kresh"] = "克雷什",

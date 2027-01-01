@@ -6,18 +6,20 @@ local FONT_SIZE = 12
 local _, addonTitle = C_AddOns.GetAddOnInfo(addonName)
 
 local plugin
-local activeTooltip
+local activeTooltip, activeOwner
 
 local function refreshTooltip()
     local tt = activeTooltip
     if not tt or not tt:IsShown() or not tt.ClearLines then return end
+    -- GameTooltip is shared; only refresh while it still belongs to the broker frame
+    if not activeOwner or not tt.GetOwner or tt:GetOwner() ~= activeOwner then return end
     tt:ClearLines()
     plugin.OnTooltipShow(tt)
     tt:Show()
 end
 
 local function needsBeastTraining()
-    return wt.gameVersion ~= "forever" and wt.needsBeastTraining()
+    return not wt.isForever() and wt.needsBeastTraining()
 end
 
 plugin = ldb:NewDataObject(addonName, {
@@ -59,12 +61,19 @@ factionEvents:RegisterEvent("UPDATE_FACTION")
 factionEvents:RegisterEvent("PLAYER_PVP_RANK_CHANGED")
 factionEvents:SetScript("OnEvent", refreshTooltip)
 
-local OPEN_HINT = formatGreen(wt.gameVersion == "forever" and wt.L.BROKER_CLICK_OPEN_WINDOW or wt.L.BROKER_CLICK_OPEN)
+local OPEN_HINT = formatGreen(wt.isForever() and wt.L.BROKER_CLICK_OPEN_WINDOW or wt.L.BROKER_CLICK_OPEN)
 local OPEN_BEAST_TRAINING_HINT = formatGreen(wt.L.BROKER_CLICK_BEAST_TRAIN)
 local TOGGLE_SPELLS_HINT = formatGreen(wt.L.BROKER_CLICK_TOGGLE_SPELLS)
 local TOGGLE_WEAPONS_HINT = formatGreen(wt.L.BROKER_CLICK_TOGGLE_WEAPONS)
+local function addHints(tt)
+    if needsBeastTraining() then
+        tt:AddLine(OPEN_BEAST_TRAINING_HINT)
+    end
+    tt:AddLine(wt.showingBrokerWeaponSkills and TOGGLE_SPELLS_HINT or TOGGLE_WEAPONS_HINT)
+    tt:AddLine(OPEN_HINT)
+end
 function plugin.OnTooltipShow(tt)
-    activeTooltip = tt
+    activeTooltip, activeOwner = tt, tt.GetOwner and tt:GetOwner()
 
     tt:AddLine(wt.L.TAB_TEXT)
     tt:AddLine(" ")
@@ -77,12 +86,7 @@ function plugin.OnTooltipShow(tt)
     if #wt.brokerData == 0 then
         tt:AddLine(wt.L.BROKER_NOTHING)
         tt:AddLine(" ")
-        if needsBeastTraining() then
-            tt:AddLine(OPEN_BEAST_TRAINING_HINT)
-        end
-        local toggleHint = wt.showingBrokerWeaponSkills and TOGGLE_SPELLS_HINT or TOGGLE_WEAPONS_HINT
-        tt:AddLine(toggleHint)
-        tt:AddLine(OPEN_HINT)
+        addHints(tt)
         return
     end
     local rows, _, best = wt.availablePriceRows()
@@ -124,12 +128,7 @@ function plugin.OnTooltipShow(tt)
         for _, row in ipairs(wt.shownRows(rows, key)) do tt:AddLine((wt.priceRowLabel(row, best))) end
     end
     tt:AddLine(" ")
-    if needsBeastTraining() then
-        tt:AddLine(OPEN_BEAST_TRAINING_HINT)
-    end
-    local toggleHint = wt.showingBrokerWeaponSkills and TOGGLE_SPELLS_HINT or TOGGLE_WEAPONS_HINT
-    tt:AddLine(toggleHint)
-    tt:AddLine(OPEN_HINT)
+    addHints(tt)
 end
 
 function wt.updateBroker(available, coming, showingWeaponSkills)

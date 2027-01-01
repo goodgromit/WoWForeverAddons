@@ -1,8 +1,8 @@
 local ADDON_NAME, FDJ = ...
 FDJ = FDJ or _G.ForeverDungeonJournal_NS
 
--- Korean content localization (dungeon names and descriptions). Quests,
--- bosses and route steps fall back to English until translated.
+
+
 FDJ.ContentLocales = FDJ.ContentLocales or {}
 FDJ.ContentLocales.koKR = FDJ.ContentLocales.koKR or {}
 
@@ -50,12 +50,13 @@ FDJ.ContentLocales.koKR.dungeons = {
 }
 
 FDJ.ContentLocales.koKR.slotParts = {
-    -- isalien (2.1.1): relics (Wowhead Forever, the drop tables in this language)
+
     ["Relic"] = "성물",
-    ["Libram"] = "고서",
+    ["Libram"] = "고서", ["Idol"] = "우상",
     ["Totem"] = "토템",
     ["Chest"] = "가슴", ["Leather"] = "가죽", ["Wrist"] = "손목", ["Cloth"] = "천",
-    ["Back"] = "등", ["Waist"] = "허리", ["Mail"] = "사슬", ["Hands"] = "손",
+    ["Back"] = "등", ["Waist"] = "허리", ["Mail"] = "사슬", ["Plate"] = "판금", ["Hands"] = "손",
+    ["Recipe"] = "제조법", ["Leatherworking"] = "가죽세공", ["Blacksmithing"] = "대장기술", ["Tailoring"] = "재봉술", ["Enchanting"] = "마법부여", ["Alchemy"] = "연금술", ["First Aid"] = "응급치료", ["Cooking"] = "요리",
     ["Feet"] = "발", ["Legs"] = "다리", ["Neck"] = "목", ["Finger"] = "손가락",
     ["Trinket"] = "장신구", ["Bag"] = "가방", ["Quiver"] = "화살통", ["Ammo Pouch"] = "탄환 주머니", ["One-Hand"] = "한손", ["Main Hand"] = "주장비",
     ["Off Hand"] = "보조장비", ["Two-Hand"] = "양손", ["Dagger"] = "단검", ["Sword"] = "도검",
@@ -67,7 +68,7 @@ FDJ.ContentLocales.koKR.slotParts = {
 }
 
 FDJ.ContentLocales.koKR.bosses = {
-    -- Official client names (Wowhead Forever database, 2026-10-03).
+
     ["Faldrim Anvilmar"] = "팔드림 앤빌마",
     ["Plunder"] = "약탈골렘",
     ["Durgen Dirgehammer"] = "드루겐 더지해머",

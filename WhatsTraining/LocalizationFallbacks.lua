@@ -1,5 +1,5 @@
 local _, wt = ...
-local isTBC = wt.gameVersion == "tbc"
+local isTBC = wt.isTBC()
 
 local fallbacks = {
     enUS = {
@@ -89,7 +89,7 @@ local fallbacks = {
         MERCHANTS_FAVOR = "Торговое обязательство",
         Journeyman = "Подмастерье",
         Expert = "Умелец",
-        Artisan = "Мастеровой",
+        Artisan = "Искусник",
         FACTION_59 = "Братство Тория",
         FACTION_92 = "Кентавры из племени Гелкис",
         FACTION_93 = "Кентавры племени Маграм",

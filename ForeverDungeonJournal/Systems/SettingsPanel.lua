@@ -1,9 +1,9 @@
--- Settings panel (right-click the minimap button, or /dj options).
--- Also owns the two "auto-hide" rules for the dungeon list on the home page.
+
+
 local FDJ = _G.ForeverDungeonJournal_NS
 if not FDJ then return end
 
--- Panel text follows the journal's language choice (Auto = client language).
+
 local function L(key, ...)
     if FDJ.L then return FDJ.L(key, ...) end
     return key
@@ -19,9 +19,9 @@ local function Plain(v)
     return v
 end
 
--- ---------------------------------------------------------------------------
--- Auto-hide rules
--- ---------------------------------------------------------------------------
+
+
+
 local function PlayerLevel()
     if type(UnitLevel) ~= "function" then return nil end
     local ok, level = pcall(UnitLevel, "player")
@@ -42,7 +42,7 @@ local function PlayerClass()
     return type(token) == "string" and token:upper() or nil
 end
 
--- "29-38" -> 38
+
 local function MaxDungeonLevel(dungeon)
     local text = dungeon and dungeon.level
     if type(text) ~= "string" then return nil end
@@ -51,33 +51,44 @@ local function MaxDungeonLevel(dungeon)
     return top
 end
 
--- True when the character has handed in every quest of this dungeon that it
--- can actually take (own faction, own class). False when there are none.
--- (questdone: a quest ready to turn in is not done yet.)
+
+
+
 local function AllQuestsDone(dungeon)
     if not FDJ.QuestTurnedIn then return false end
     local faction, class = PlayerFaction(), PlayerClass()
     if not faction then return false end
-    local count = 0
+    local count, any = 0, 0
     for _, quest in ipairs(dungeon.quests or {}) do
         local forFaction = quest.faction == nil or quest.faction == "Both"
             or quest.faction == "Neutral" or quest.faction == faction
-        -- otherclass (2.0.8): another class's quest (or a profession the
-        -- character doesn't have) never counts, "Show all ..." on or not
+
+
         local forClass = not quest.classOnly
-            or (class and FDJ.QuestClassMatches(quest.classOnly, class)) -- (twoclasses)
+            or (class and FDJ.QuestClassMatches(quest.classOnly, class))
         local forProfession = not quest.profession
             or not FDJ.PlayerHasProfession or FDJ.PlayerHasProfession(quest.profession)
-        if forFaction and forClass and forProfession and not quest.hideFromMainList and not quest.repeatable and quest.id
-            and not (FDJ.IsQuestLost and FDJ.IsQuestLost(quest)) then -- a lost quest doesn't count
-            count = count + 1
-            if not FDJ.QuestTurnedIn(quest.id) then return false end
+        if forFaction and forClass and forProfession and not quest.hideFromMainList and not quest.repeatable
+            and not (FDJ.IsQuestLost and FDJ.IsQuestLost(quest)) then
+            any = any + 1
+            if quest.id then
+                count = count + 1
+                if not FDJ.QuestTurnedIn(quest.id) then return false end
+            end
         end
     end
+
+
+
+
+
+
+
+    if any == 0 then return not dungeon.raidPage and not dungeon.questChainPage end
     return count > 0
 end
 
--- "29-38" -> 29, 38; "55+" -> 55, nil
+
 local function DungeonLevelRange(dungeon)
     local text = dungeon and dungeon.level
     if type(text) ~= "string" then return nil end
@@ -88,8 +99,8 @@ local function DungeonLevelRange(dungeon)
     return low, top
 end
 
--- devlevel (dev, not in the release; M 16 Nov 2026): /dj level 1-60 shows
--- the dungeon list as a character of that level sees it.
+
+
 local function ListLevel()
     return FDJ.devLevel or PlayerLevel()
 end
@@ -97,11 +108,11 @@ end
 FDJ.DungeonLevelRange = DungeonLevelRange
 FDJ.ListLevel = ListLevel
 
--- keepshown (2.0.10, M 17 Nov 2026; Discord report by HonestAuntyElle: an
--- auto-hidden dungeon could not be shown again in Hide Dungeons, whatever
--- was clicked): dungeons the player chose to show in Hide Dungeons although
--- an auto-hide option would hide them. Per character, like the dungeons
--- hidden by hand.
+
+
+
+
+
 function FDJ.ShownDungeons()
     ForeverDungeonJournalCharacterDB = ForeverDungeonJournalCharacterDB or {}
     local char = ForeverDungeonJournalCharacterDB
@@ -109,9 +120,9 @@ function FDJ.ShownDungeons()
     return char.shownDungeons
 end
 
--- Which auto-hide option hides a dungeon (its option's label key), or nil.
--- ignoreLevelRange (levelempty, 2.0.9): as if "Show only my level range" were off
--- only (rehide): check just that one option (its saved setting's name)
+
+
+
 local function AutoHideReason(dungeonName, ignoreLevelRange, only)
     local db = Store()
     if not db.autoHideOutleveled and not db.autoHideQuestsDone and not db.onlyMyLevelRange then return nil end
@@ -121,7 +132,7 @@ local function AutoHideReason(dungeonName, ignoreLevelRange, only)
     local dungeon = FDJ.DB and FDJ.DB[dungeonName]
     if not dungeon then return nil end
 
-    -- Never hide the dungeon the player is standing in.
+
     if FDJ.CurrentDungeon then
         local ok, current = pcall(FDJ.CurrentDungeon)
         if ok and current == dungeonName then return nil end
@@ -131,10 +142,10 @@ local function AutoHideReason(dungeonName, ignoreLevelRange, only)
         local level, top = ListLevel(), MaxDungeonLevel(dungeon)
         if level and top and level > top then return "OPT_HIDE_OUTLEVELED" end
     end
-    -- levelrange (2.0.9, M 16 Nov 2026: "players can choose to show only
-    -- dungeons in their range level"): only those whose level range (the
-    -- Looking For Group panel's) has the character's level in it. Off by
-    -- default. A dungeon with no range given always shows.
+
+
+
+
     if db.onlyMyLevelRange and not ignoreLevelRange then
         local level = ListLevel()
         local low, top = DungeonLevelRange(dungeon)
@@ -147,7 +158,7 @@ local function AutoHideReason(dungeonName, ignoreLevelRange, only)
     return nil
 end
 
--- ignoreShown (keepshown): as if the player had not chosen to show it
+
 function FDJ.IsDungeonAutoHidden(dungeonName, ignoreLevelRange, ignoreShown)
     if not ignoreShown and FDJ.ShownDungeons()[dungeonName] then return false end
     return AutoHideReason(dungeonName, ignoreLevelRange) ~= nil
@@ -156,10 +167,10 @@ function FDJ.DungeonAutoHideReason(dungeonName)
     return AutoHideReason(dungeonName)
 end
 
--- rehide (2.0.10, M 17 Nov 2026: "if the auto hide option is untoggled and
--- retoggled, the dungeons get hidden again, like a reset"): turning an
--- auto-hide option on drops the "show it anyway" picks for the dungeons
--- that option hides, so they are hidden again.
+
+
+
+
 local function RehideFor(option)
     local shown = FDJ.ShownDungeons()
     for dungeonName in pairs(shown) do
@@ -167,11 +178,11 @@ local function RehideFor(option)
     end
 end
 
--- ---------------------------------------------------------------------------
--- Panel
--- ---------------------------------------------------------------------------
--- BEGIN tabspage
--- tabspage (2.1.5): Options > Tabs, its title and the four Show options.
+
+
+
+
+
 do
     local strings = {
         enUS = { "Tabs",
@@ -237,9 +248,32 @@ do
         end
     end
 end
--- END tabspage
 
--- chatlines (2.1.5): Options > General > Hide chat lines
+
+
+do
+    local strings = {
+        enUS = { "Show PvP", "Shows the PvP icon on the journal's home page. It stays unticked until level 10; tick it to see the icon sooner. Untick it to hide the icon; you can also right-click the icon and pick Hide." },
+        deDE = { "PvP anzeigen", "Zeigt das PvP-Symbol auf der Startseite des Journals. Bis Stufe 10 ist der Haken nicht gesetzt; setze ihn, um das Symbol früher zu sehen. Entferne den Haken, um es auszublenden; geht auch per Rechtsklick auf das Symbol → Ausblenden." },
+        frFR = { "Afficher JcJ", "Affiche l'icône JcJ sur la page d'accueil du journal. L'option reste décochée jusqu'au niveau 10 ; cochez-la pour voir l'icône plus tôt. Décochez-la pour masquer l'icône ; clic droit sur l'icône → Masquer fonctionne aussi." },
+        esES = { "Mostrar JcJ", "Muestra el icono JcJ en la página de inicio del diario. Sigue desmarcada hasta el nivel 10; márcala para ver el icono antes. Desmárcala para ocultar el icono; también puedes hacer clic derecho en el icono y elegir Ocultar." },
+        itIT = { "Mostra PvP", "Mostra l'icona PvP nella pagina iniziale del diario. Resta senza spunta fino al livello 10; spuntala per vedere l'icona prima. Togli la spunta per nasconderla; puoi anche fare clic destro sull'icona e scegliere Nascondi." },
+        ptBR = { "Mostrar JxJ", "Mostra o ícone de JxJ na página inicial do diário. Fica desmarcada até o nível 10; marque para ver o ícone antes. Desmarque para ocultar o ícone; você também pode clicar com o botão direito no ícone e escolher Ocultar." },
+        ruRU = { "Показывать PvP", "Показывает значок PvP на главной странице журнала. До 10-го уровня галочка снята; поставьте её, чтобы увидеть значок раньше. Снимите галочку, чтобы скрыть значок; также можно щёлкнуть по значку правой кнопкой и выбрать «Скрыть»." },
+        koKR = { "PvP 표시", "도감 첫 페이지에 PvP 아이콘을 표시합니다. 10레벨까지는 체크가 해제되어 있으며, 체크하면 더 일찍 표시됩니다. 체크를 해제하면 아이콘이 숨겨지며, 아이콘을 우클릭하고 숨기기를 선택해도 됩니다." },
+        zhCN = { "显示PvP", "在日志首页显示PvP图标。10级之前保持未勾选；勾选可提前显示。取消勾选即可隐藏图标；也可以右键点击图标并选择隐藏。" },
+        zhTW = { "顯示PvP", "在日誌首頁顯示PvP圖示。10級之前保持未勾選；勾選可提前顯示。取消勾選即可隱藏圖示；也可以右鍵點擊圖示並選擇隱藏。" },
+    }
+    for locale, pair in pairs(strings) do
+        local t = FDJ.Locales and FDJ.Locales[locale]
+        if t then
+            if t.OPT_SHOW_PVP == nil then t.OPT_SHOW_PVP = pair[1] end
+            if t.OPT_SHOW_PVP_TIP == nil then t.OPT_SHOW_PVP_TIP = pair[2] end
+        end
+    end
+end
+
+
 do
     local strings = {
         enUS = { "Hide chat lines", "Hides the lines the journal writes in your chat: the version when you log in, the note when an update is out, the unlock and run messages and the like." },
@@ -267,21 +301,38 @@ local panel
 
 local OPTIONS = {
     { header = "OPT_UI" },
-    -- exporttab (2.1.1, M 20 Nov 2026: "I don't like the export button like
-    -- this. Just make an export tab before Discord"): the character code is
-    -- now on its own Export tab (BuildExportPage), not a button here.
-    -- bindtop (2.0.11): the key bind first on General, so players see it at once.
+
+
+
+
     { keybind = true, label = "OPT_BIND" },
-    -- resizemode (2.0.10, M 17 Nov 2026): opens the journal with a handle on
-    -- each corner to drag it bigger (Systems/Resize.lua)
+
+
     {
         buttons = {
             { label = "OPT_RESIZE", tip = "OPT_RESIZE_TIP",
                 click = function() if FDJ.StartResizeMode then FDJ.StartResizeMode() end end },
-            -- resetsize (M 17 Nov 2026): the normal size and scale again
+
             { label = "OPT_RESET_SIZE", tip = "OPT_RESET_SIZE_TIP",
                 click = function() if FDJ.ResetJournalSize then FDJ.ResetJournalSize() end end },
         },
+    },
+    {
+
+
+        label = "OPT_DARK_MODE",
+        tip = "OPT_DARK_MODE_TIP",
+        get = function() return FDJ.IsDarkMode and FDJ.IsDarkMode() or false end,
+        set = function(on) if FDJ.SetDarkMode then FDJ.SetDarkMode(on) end end,
+    },
+    {
+
+
+
+        label = "OPT_ALWAYS_PLACES",
+        tip = "OPT_ALWAYS_PLACES_TIP",
+        get = function() return (FDJ.MapMarkers and FDJ.MapMarkers.AllPlacesOn and FDJ.MapMarkers.AllPlacesOn()) and true or false end,
+        set = function(on) if FDJ.MapMarkers and FDJ.MapMarkers.SetAllPlaces then FDJ.MapMarkers.SetAllPlaces(on) end end,
     },
     {
         label = "OPT_HIDE_ITEM_LINE",
@@ -290,8 +341,8 @@ local OPTIONS = {
         set = function(on) Store().itemSourceStrip = not on end,
     },
     {
-        -- autocompare (2.0.6): the journal's item tooltips compare with the
-        -- equipped item without Shift (off by default: Shift as before).
+
+
         label = "OPT_AUTO_COMPARE",
         tip = "OPT_AUTO_COMPARE_TIP",
         get = function() return Store().autoCompare == true end,
@@ -310,7 +361,7 @@ local OPTIONS = {
         end,
     },
     {
-        -- chatlines (2.1.5): the journal's own lines in the chat (FDJ.ChatLine, Core/Bootstrap.lua)
+
         label = "OPT_HIDE_CHAT",
         tip = "OPT_HIDE_CHAT_TIP",
         get = function() return Store().hideChatLines == true end,
@@ -323,30 +374,29 @@ local OPTIONS = {
         set = function(on) if FDJ.SetLFGButtonHidden then FDJ.SetLFGButtonHidden(on) end end,
     },
     {
-        -- exporttitle (2.1.1): the Export button in the title bar (Systems/BugReport.lua)
+
         label = "OPT_HIDE_EXPORT",
         tip = "OPT_HIDE_EXPORT_TIP",
         get = function() return FDJ.IsExportButtonHidden and FDJ.IsExportButtonHidden() or false end,
         set = function(on) if FDJ.SetExportButtonHidden then FDJ.SetExportButtonHidden(on) end end,
     },
     {
-        label = "OPT_HIDE_DUNGEON_MAP",
-        tip = "OPT_HIDE_DUNGEON_MAP_TIP",
-        get = function() return Store().worldMapOverlay == false end,
-        set = function(on)
-            if on then Store().worldMapOverlay = false else Store().worldMapOverlay = nil end
-            if FDJ.RefreshWorldMapOverlay and WorldMapFrame and WorldMapFrame:IsShown() then pcall(FDJ.RefreshWorldMapOverlay) end
-        end,
+
+        label = "OPT_HIDE_POST_QUESTS",
+        tip = "OPT_HIDE_POST_QUESTS_TIP",
+        get = function() return FDJ.IsQuestPostHidden and FDJ.IsQuestPostHidden() or false end,
+        set = function(on) if FDJ.SetQuestPostHidden then FDJ.SetQuestPostHidden(on) end end,
     },
-    -- (useprompt: its Hide option taken out, M 20 Nov 2026: "I don't want it")
-    -- tabspage (2.1.5, M 24 Nov 2026: "the general list is getting too long ...
-    -- another option ... tabs below general, and that's where we have the hide
-    -- sleeping bag, hide onyxia ... all the buttons that change the tabs, the
-    -- icons in our main page"; "change the wording from hide to show ... it's
-    -- easier for new players ... I also don't want to change the settings for
-    -- everybody else"): the home page's icons, each a Show option. Only the
-    -- wording and the tick turn round: what is saved stays as it was (an icon
-    -- hidden before is shown unticked).
+
+
+
+
+
+
+
+
+
+
     { header = "OPT_TABS" },
     {
         label = "OPT_SHOW_SLEEPING_BAG",
@@ -355,10 +405,10 @@ local OPTIONS = {
         set = function(on) if FDJ.SetSleepingBagHidden then FDJ.SetSleepingBagHidden(not on) end end,
     },
     {
-        -- The Onyxia Attunement icon (Systems/OnyxiaAttunement.lua).
-        -- Unticked (hidden) by default until the character can start the
-        -- chain, then it ticks by itself; any level may tick it to see it
-        -- sooner. Unticking it below the level goes back to that default.
+
+
+
+
         label = "OPT_SHOW_ONYXIA",
         tip = "OPT_SHOW_ONYXIA_TIP",
         get = function() return FDJ.IsOnyxiaIconShown and FDJ.IsOnyxiaIconShown() or false end,
@@ -366,12 +416,41 @@ local OPTIONS = {
         refreshHome = true,
     },
     {
-        -- tierhide (2.0.10): the Tier Sets icon (Systems/TierSets.lua)
+
         label = "OPT_SHOW_TIER",
         tip = "OPT_SHOW_TIER_TIP",
         get = function() return not (FDJ.IsTierIconHidden and FDJ.IsTierIconHidden()) end,
         set = function(on) if FDJ.SetTierIconHidden then FDJ.SetTierIconHidden(not on) end end,
         refreshHome = true,
+    },
+    {
+
+
+        label = "OPT_SHOW_REALS",
+        tip = "OPT_SHOW_REALS_TIP",
+        get = function() return not (FDJ.IsRealsIconHidden and FDJ.IsRealsIconHidden()) end,
+        set = function(on) if FDJ.SetRealsIconHidden then FDJ.SetRealsIconHidden(not on) end end,
+        refreshHome = true,
+    },
+    {
+
+
+        label = "OPT_SHOW_PVP",
+        tip = "OPT_SHOW_PVP_TIP",
+        get = function() return not (FDJ.IsPvPIconHidden and FDJ.IsPvPIconHidden()) end,
+        set = function(on) if FDJ.SetPvPIconHidden then FDJ.SetPvPIconHidden(not on) end end,
+        refreshHome = true,
+    },
+    {
+
+
+
+
+        label = "OPT_PVP_SHOW_ALL",
+        tip = "OPT_PVP_SHOW_ALL_TIP",
+        child = "OPT_SHOW_PVP",
+        get = function() return FDJ.IsPvPShowAll and FDJ.IsPvPShowAll() or false end,
+        set = function(on) if FDJ.SetPvPShowAll then FDJ.SetPvPShowAll(on) end end,
     },
     {
         label = "OPT_SHOW_RUNLOG",
@@ -388,10 +467,10 @@ local OPTIONS = {
         refreshHome = true,
     },
     {
-        -- Same switch as the WoW Forever emblem at the top left of the
-        -- dungeon list (Systems/ForeverFilter.lua), for players who clicked
-        -- the emblem by mistake and can't find the other dungeons. Off by
-        -- default.
+
+
+
+
         label = "OPT_FOREVER_ONLY",
         tip = "OPT_FOREVER_ONLY_TIP",
         get = function() return FDJ.IsForeverOnly and FDJ.IsForeverOnly() or false end,
@@ -399,7 +478,7 @@ local OPTIONS = {
         refreshHome = true,
     },
     {
-        -- levelrange (2.0.9): the game's "Show All Level Ranges" turned round
+
         label = "OPT_MY_LEVEL_RANGE",
         tip = "OPT_MY_LEVEL_RANGE_TIP",
         get = function() return Store().onlyMyLevelRange == true end,
@@ -436,8 +515,53 @@ local OPTIONS = {
         set = function(on) Store().hideDoneTick = on or nil end,
         refreshHome = true,
     },
-    -- questspage (2.0.8, M 15 Nov 2026): the quest options on a page of
-    -- their own, after the Dungeon list (moved from it, unchanged).
+
+
+
+
+    { header = "OPT_MAPS" },
+    {
+        label = "OPT_HIDE_DUNGEON_MAP",
+        tip = "OPT_HIDE_DUNGEON_MAP_TIP",
+        get = function() return Store().worldMapOverlay == false end,
+        set = function(on)
+            if on then Store().worldMapOverlay = false else Store().worldMapOverlay = nil end
+            if FDJ.RefreshWorldMapOverlay and WorldMapFrame and WorldMapFrame:IsShown() then pcall(FDJ.RefreshWorldMapOverlay) end
+        end,
+    },
+    {
+        label = "OPT_HIDE_MAP_BOSS_BUTTON",
+        tip = "OPT_HIDE_MAP_BOSS_BUTTON_TIP",
+        get = function() return FDJ.IsMapButtonHidden and FDJ.IsMapButtonHidden("boss") or false end,
+        set = function(on) if FDJ.SetMapButtonHidden then FDJ.SetMapButtonHidden("boss", on) end end,
+    },
+    {
+        label = "OPT_HIDE_MAP_QUESTS_BUTTON",
+        tip = "OPT_HIDE_MAP_QUESTS_BUTTON_TIP",
+        get = function() return FDJ.IsMapButtonHidden and FDJ.IsMapButtonHidden("quests") or false end,
+        set = function(on) if FDJ.SetMapButtonHidden then FDJ.SetMapButtonHidden("quests", on) end end,
+    },
+    {
+        label = "OPT_HIDE_MAP_LIVE_BUTTON",
+        tip = "OPT_HIDE_MAP_LIVE_BUTTON_TIP",
+        get = function() return FDJ.IsMapButtonHidden and FDJ.IsMapButtonHidden("live") or false end,
+        set = function(on) if FDJ.SetMapButtonHidden then FDJ.SetMapButtonHidden("live", on) end end,
+    },
+
+
+
+
+    {
+        label = "OPT_LIVE_POSITION_OFF",
+        tip = "OPT_LIVE_POSITION_OFF_TIP",
+        get = function() return Store().livePositionOff == true end,
+        set = function(on)
+            Store().livePositionOff = on or nil
+            if FDJ.DungeonPosLiveChanged then pcall(FDJ.DungeonPosLiveChanged) end
+        end,
+    },
+
+
     { header = "QUESTS" },
     {
         label = "OPT_SHOW_ALL_CLASS",
@@ -460,9 +584,9 @@ local OPTIONS = {
         refreshHome = true,
     },
     {
-        -- questrowtrial (2.0.8): off: a dungeon's quest list shows the
-        -- character's faction only, its crest locked at the top (every
-        -- dungeon: FDJ.QUESTROW_ALL).
+
+
+
         label = "OPT_BOTH_FACTIONS",
         tip = "OPT_BOTH_FACTIONS_TIP",
         get = function() return Store().showBothFactions == true end,
@@ -472,8 +596,8 @@ local OPTIONS = {
         end,
     },
     {
-        -- chainglowoff (2.0.8, M 15 Nov 2026): no golden glow on a quest
-        -- whose chain is done ("Pick it up" stays). Off by default.
+
+
         label = "OPT_HIDE_CHAIN_GLOW",
         tip = "OPT_HIDE_CHAIN_GLOW_TIP",
         get = function() return Store().hideChainGlow == true end,
@@ -483,9 +607,9 @@ local OPTIONS = {
         end,
     },
     {
-        -- hideunavailable (2.0.11, M 18 Nov 2026): the quests marked
-        -- Unavailable are left out of the quest lists. Off by default; turns
-        -- itself off when an update makes one of them available again.
+
+
+
         label = "OPT_HIDE_UNAVAILABLE",
         tip = "OPT_HIDE_UNAVAILABLE_TIP",
         get = function() return Store().hideUnavailableQuests == true end,
@@ -497,10 +621,10 @@ local OPTIONS = {
         refreshHome = true,
     },
     {
-        -- hidedone (2.1.3, M 21 Nov 2026: "the hide completed quest ... needed
-        -- to be in the option panel under quests"): the quests handed in are
-        -- left out of a dungeon's quest list (Core/Journal.lua); the dungeon
-        -- list on the main page still counts them. Off by default.
+
+
+
+
         label = "OPT_HIDE_DONE_QUESTS",
         tip = "OPT_HIDE_DONE_QUESTS_TIP",
         get = function() return Store().hideDoneQuests == true end,
@@ -509,8 +633,19 @@ local OPTIONS = {
             if FDJ.ScheduleQuestRefresh then pcall(FDJ.ScheduleQuestRefresh) end
         end,
     },
-    -- lootoptions (2.0.11, M 18 Nov 2026: "add a new Loot section in the
-    -- option panel, the options: Hide drop rates, Hide quest item drops").
+    {
+
+
+        label = "OPT_HIDE_BREADCRUMBS",
+        tip = "OPT_HIDE_BREADCRUMBS_TIP",
+        get = function() return Store().hideBreadcrumbs == true end,
+        set = function(on)
+            Store().hideBreadcrumbs = on or nil
+            if FDJ.ScheduleQuestRefresh then pcall(FDJ.ScheduleQuestRefresh) end
+        end,
+    },
+
+
     { header = "OPT_LOOT" },
     {
         label = "OPT_HIDE_QUEST_DROPS",
@@ -521,19 +656,26 @@ local OPTIONS = {
             if FDJ.RefreshLootNow then pcall(FDJ.RefreshLootNow) end
         end,
     },
-    -- The on-screen dungeon tracker (Systems/RunLogUI.lua).
+
+
+
+
     { header = "OPT_TRACKER" },
+
+
+
+    { keybind = true, label = "OPT_TRACK_BIND", binding = "FOREVERDUNGEONJOURNAL_TOGGLETRACKER" },
     {
-        -- locktracker (2.0.11, M 18 Nov 2026): the tracker can't be moved, no
-        -- resize corner, no X; right-click still opens Options.
+
+
         label = "OPT_TRACK_LOCK",
         tip = "OPT_TRACK_LOCK_TIP",
         get = function() return FDJ.TrackerOption and FDJ.TrackerOption("lock") or false end,
         set = function(on) if FDJ.SetTrackerOption then FDJ.SetTrackerOption("lock", on) end end,
     },
     {
-        -- hidetracker (2.0.4): ticked by the tracker's X, unticked by
-        -- "/dj tracker"; unticking it here shows the tracker again.
+
+
         label = "OPT_TRACK_HIDE",
         tip = "OPT_TRACK_HIDE_TIP",
         get = function() return FDJ.TrackerOption and FDJ.TrackerOption("hide") or false end,
@@ -570,7 +712,7 @@ local OPTIONS = {
         set = function(on) if FDJ.SetTrackerOption then FDJ.SetTrackerOption("hideGold", on) end end,
     },
     {
-        -- lootname (2.1.4): the coin only, without the items' vendor value
+
         label = "OPT_TRACK_HIDE_VENDOR",
         tip = "OPT_TRACK_HIDE_VENDOR_TIP",
         get = function() return FDJ.TrackerOption and FDJ.TrackerOption("hideVendor") or false end,
@@ -582,10 +724,17 @@ local OPTIONS = {
         get = function() return FDJ.TrackerOption and FDJ.TrackerOption("hideBosses") or false end,
         set = function(on) if FDJ.SetTrackerOption then FDJ.SetTrackerOption("hideBosses", on) end end,
     },
-    -- RPG Mode's achievement popups (Systems/RPGMode.lua).
+    {
+
+        label = "OPT_TRACK_MUTE_RARE",
+        tip = "OPT_TRACK_MUTE_RARE_TIP",
+        get = function() return FDJ.TrackerOption and FDJ.TrackerOption("muteRare") or false end,
+        set = function(on) if FDJ.SetTrackerOption then FDJ.SetTrackerOption("muteRare", on) end end,
+    },
+
     { header = "OPT_RPG_PAGE" },
     {
-        -- the same switch as RPG Mode on the Dungeon list page
+
         label = "OPT_RPG_ENABLE",
         tip = "OPT_RPG_MODE_TIP",
         get = function() return FDJ.IsRPGMode and FDJ.IsRPGMode() or false end,
@@ -593,8 +742,8 @@ local OPTIONS = {
         refreshHome = true,
     },
     {
-        -- Off: each character keeps its own unlocks. On: every character's
-        -- unlocks are shared by the whole account (Systems/RPGMode.lua).
+
+
         label = "OPT_RPG_ACCOUNT",
         tip = "OPT_RPG_ACCOUNT_TIP",
         get = function() return FDJ.RPGOption and FDJ.RPGOption("accountWide") or false end,
@@ -602,8 +751,8 @@ local OPTIONS = {
         refreshHome = true,
     },
     {
-        -- showquests (2.0.16): every dungeon's quests shown in RPG Mode, the
-        -- cards with their quest count, no quest popups (Systems/RPGMode.lua).
+
+
         label = "OPT_RPG_SHOW_QUESTS",
         tip = "OPT_RPG_SHOW_QUESTS_TIP",
         get = function() return FDJ.RPGOption and FDJ.RPGOption("showQuests") or false end,
@@ -637,7 +786,7 @@ local OPTIONS = {
         set = function(v) if FDJ.SetRPGOption then FDJ.SetRPGOption("volume", v) end end,
     },
     {
-        -- Moving RPG Mode progress to another computer (Systems/ProgressTransfer.lua).
+
         buttons = {
             { label = "OPT_RPG_EXPORT", tip = "OPT_RPG_EXPORT_TIP",
                 click = function() if FDJ.ShowProgressExport then FDJ.ShowProgressExport() end end },
@@ -647,15 +796,15 @@ local OPTIONS = {
     },
 }
 
--- ---------------------------------------------------------------------------
--- Key binding button (same binding as Key Bindings > AddOns > Dungeon Journal)
--- ---------------------------------------------------------------------------
+
+
+
 local BINDING = "FOREVERDUNGEONJOURNAL_TOGGLE"
 local MODIFIER_KEYS = { LSHIFT = true, RSHIFT = true, LCTRL = true, RCTRL = true, LALT = true, RALT = true, LMETA = true, RMETA = true }
 
-local function Say(text) FDJ.ChatLine("|cffd8a83cDungeonJournal:|r " .. text) end -- (chatlines)
+local function Say(text) FDJ.ChatLine("|cffd8a83cDungeonJournal:|r " .. text) end
 
--- "CTRL-SHIFT-L" -> "Ctrl-Shift-L" (the client's own abbreviation shows "c-L").
+
 local MODIFIER_NAMES = { CTRL = "Ctrl", SHIFT = "Shift", ALT = "Alt", META = "Cmd" }
 local function PrettyKey(key)
     if not key or key == "" then return nil end
@@ -671,9 +820,9 @@ local function PrettyKey(key)
     return table.concat(out, "-")
 end
 
-local function BindingText()
+local function BindingText(binding)
     if not GetBindingKey then return nil end
-    local key1, key2 = GetBindingKey(BINDING)
+    local key1, key2 = GetBindingKey(binding or BINDING)
     if key1 and key2 then return PrettyKey(key1) .. ", " .. PrettyKey(key2) end
     return PrettyKey(key1)
 end
@@ -682,21 +831,23 @@ local function SaveBindingSet()
     if SaveBindings and GetCurrentBindingSet then SaveBindings(GetCurrentBindingSet()) end
 end
 
-local function ClearJournalKeys()
+local function ClearJournalKeys(binding)
     if not GetBindingKey or not SetBinding then return end
-    local key1, key2 = GetBindingKey(BINDING)
+    local key1, key2 = GetBindingKey(binding or BINDING)
     if key1 then SetBinding(key1) end
     if key2 then SetBinding(key2) end
 end
 
 local function CreateKeybindRow(parent, option, y)
+
+    local binding = option.binding or BINDING
     local label = parent:CreateFontString(nil, "OVERLAY", "ForeverDJ_GameFontNormal")
     label:SetPoint("TOPLEFT", 34, y - 4)
     label:SetText(L(option.label))
     panel.texts[#panel.texts + 1] = { label, option.label }
 
-    -- Same look as the game's own key binding buttons (Options > Keybindings):
-    -- near-black fill, thin grey rounded edge, white key text, grey "Not Bound".
+
+
     local button = CreateFrame("Button", nil, parent, "BackdropTemplate")
     button:SetSize(156, 21)
     button:SetPoint("TOPLEFT", parent, "TOPLEFT", 252, y)
@@ -721,9 +872,9 @@ local function CreateKeybindRow(parent, option, y)
     button.text:SetWordWrap(false)
 
     local capturing = false
-    local pending -- key combination waiting for its key to be released
+    local pending
     local function Refresh()
-        local bound = BindingText()
+        local bound = BindingText(binding)
         local text = capturing and L("OPT_PRESS_KEY") or bound or L("OPT_NOT_BOUND")
         button.text:SetText(text)
         if capturing then
@@ -751,7 +902,7 @@ local function CreateKeybindRow(parent, option, y)
             return
         end
         if mouse == "RightButton" then
-            ClearJournalKeys()
+            ClearJournalKeys(binding)
             SaveBindingSet()
             Stop()
             return
@@ -771,23 +922,23 @@ local function CreateKeybindRow(parent, option, y)
         if IsShiftKeyDown and IsShiftKeyDown() then combo = combo .. "SHIFT-" end
         if IsAltKeyDown and IsAltKeyDown() then combo = combo .. "ALT-" end
         combo = combo .. key
-        -- Never take over a key another action already uses (movement,
-        -- action bars, ...): SetBinding would silently replace it.
+
+
         local current = GetBindingAction and GetBindingAction(combo)
-        if current and current ~= "" and current ~= BINDING then
+        if current and current ~= "" and current ~= binding then
             Say(L("OPT_KEY_TAKEN", PrettyKey(combo)))
             Stop()
             return
         end
-        -- Bind only once the key is let go. Binding it while it is still
-        -- held makes that same key press open the journal straight away.
+
+
         pending = { combo = combo, key = key }
     end)
     button:SetScript("OnKeyUp", function(_, key)
         if not capturing or not pending or key ~= pending.key then return end
         local combo = pending.combo
-        ClearJournalKeys()
-        if SetBinding then SetBinding(combo, BINDING) SaveBindingSet() end
+        ClearJournalKeys(binding)
+        if SetBinding then SetBinding(combo, binding) SaveBindingSet() end
         Stop()
     end)
     button:SetScript("OnEnter", function(self)
@@ -798,12 +949,12 @@ local function CreateKeybindRow(parent, option, y)
         GameTooltip:Show()
     end)
     button:SetScript("OnLeave", function() if GameTooltip then GameTooltip:Hide() end end)
-    -- Never leave a hidden panel holding the keyboard.
+
     button:SetScript("OnHide", Stop)
 
-    -- Giving a frame an OnKeyDown script switches its keyboard on, and it
-    -- then swallows every key (no movement) until the panel closes. Keep it
-    -- off until the button is clicked to record a key.
+
+
+
     button:EnableKeyboard(false)
     if button.SetPropagateKeyboardInput then button:SetPropagateKeyboardInput(true) end
     button.Refresh = Refresh
@@ -819,19 +970,19 @@ local function Version()
     return ""
 end
 
--- Built after the game's own Options window (WoW Forever):
---   * translucent dark frame with a thin bronze edge and a slim title bar
---     (small gold title, red X);
---   * "Game" / "AddOns"-style tabs over a bronze-edged content box;
---   * on the Options tab, a category list on the left (dark header bar with
---     white text, gold entries, the open one underlined in gold) and the
---     page on the right: big white title, gold rule, gold labels with their
---     boxes in a column; a page with more rows than fit scrolls, with the
---     game's thin scroll bar on its right (2.0.10);
---   * no Close button at the bottom (2.0.9): the red X closes it.
+
+
+
+
+
+
+
+
+
+
 local PANEL_W, PANEL_H = 660, 430
 local SIDEBAR_W = 178
-local LABEL_X, BOX_X = 34, 300 -- inside a page: label left edge, box column
+local LABEL_X, BOX_X = 34, 300
 
 local BRONZE = { 0.50, 0.39, 0.22 }
 local function Edge(frame, size, alpha)
@@ -851,7 +1002,7 @@ local function Line(parent, r, g, b, a)
     return t
 end
 
--- Gold fade used under the open category ("Controls" in the game).
+
 local function GoldFade(tex, fromAlpha, toAlpha)
     tex:SetTexture("Interface\\Buttons\\WHITE8X8")
     local ok = pcall(function()
@@ -860,8 +1011,8 @@ local function GoldFade(tex, fromAlpha, toAlpha)
     if not ok then tex:SetVertexColor(1.00, 0.78, 0.10, (fromAlpha + toAlpha) / 2) end
 end
 
--- Pixel-exact frames built from 1px lines (colours sampled from the game's
--- own Options window). layers: outermost first, each { r, g, b } in 0-255.
+
+
 local function LinedFrame(frame, layers, drawLayer, openBottom)
     for i, c in ipairs(layers) do
         local d = i - 1
@@ -885,7 +1036,7 @@ local function LinedFrame(frame, layers, drawLayer, openBottom)
     end
 end
 
--- Window edge: dark rim, two gold lines, dark, bronze, brown, black.
+
 local WINDOW_EDGE = {
     { 51, 31, 14 }, { 182, 150, 104 }, { 177, 150, 109 }, { 49, 31, 16 },
     { 112, 76, 38 }, { 59, 41, 25 }, { 10, 7, 6 },
@@ -893,8 +1044,8 @@ local WINDOW_EDGE = {
 local BOX_EDGE = { { 100, 76, 60 }, { 64, 47, 38 } }
 local TAB_EDGE = { { 122, 92, 72 }, { 96, 72, 58, 0.8 } }
 
--- Borrow the real frame art from the game's own Options window
--- (SettingsPanel.NineSlice): same corners, edges and title bar.
+
+
 local NINE = { "TopLeftCorner", "TopRightCorner", "BottomLeftCorner", "BottomRightCorner",
     "TopEdge", "BottomEdge", "LeftEdge", "RightEdge", "Center" }
 
@@ -936,7 +1087,7 @@ local function CopyGameFrameArt(dst)
         end
     end
     if not (made.TopLeftCorner and made.TopEdge and made.LeftEdge) then holder:Hide() return false end
-    -- Same anchors as the game uses (offsets included), mapped onto our frame.
+
     for key, t in pairs(made) do
         local src = nine[key]
         for i = 1, src:GetNumPoints() do
@@ -950,8 +1101,8 @@ local function CopyGameFrameArt(dst)
     return true
 end
 
--- One-time record of how the game's Options window is built (pieces, atlases,
--- sizes), saved with the addon's settings so the look can be matched exactly.
+
+
 local function DumpGameOptions()
     local sp = _G.SettingsPanel
     if not sp or not ForeverDungeonJournalDB then return end
@@ -1000,8 +1151,8 @@ local function DumpGameOptions()
     ForeverDungeonJournalDB.fdjOptionsDump = out
 end
 
--- Gold band that fades out on both sides (peak at `split` of the width),
--- like the highlight and rules in the game's Options window.
+
+
 local function GoldBand(parent, layer, peak, split)
     local f = CreateFrame("Frame", nil, parent)
     local left = f:CreateTexture(nil, layer or "ARTWORK")
@@ -1028,7 +1179,7 @@ local function PageTitle(page, key)
     return -66
 end
 
--- Grey band behind a row while hovered, as in the game's Options window.
+
 local function RowHover(page, y, height)
     local band = page:CreateTexture(nil, "BACKGROUND", nil, 1)
     band:SetPoint("TOPLEFT", 10, y + 2)
@@ -1042,24 +1193,37 @@ end
 
 local function CreateOptionRow(page, option, y)
     local label = page:CreateFontString(nil, "OVERLAY", "ForeverDJ_GameFontNormal")
-    label:SetPoint("TOPLEFT", LABEL_X, y - 7)
-    label:SetWidth(BOX_X - LABEL_X - 12)
+    local indent = option.child and 22 or 0
+    label:SetPoint("TOPLEFT", LABEL_X + indent, y - 7)
+    label:SetWidth(BOX_X - LABEL_X - indent - 12)
+    if option.child then
+
+        local down = page:CreateTexture(nil, "ARTWORK")
+        down:SetColorTexture(0.57, 0.43, 0.20, 0.8)
+        down:SetSize(1, 12)
+        down:SetPoint("TOPLEFT", LABEL_X + 6, y + 1)
+        local across = page:CreateTexture(nil, "ARTWORK")
+        across:SetColorTexture(0.57, 0.43, 0.20, 0.8)
+        across:SetSize(10, 1)
+        across:SetPoint("TOPLEFT", LABEL_X + 6, y - 11)
+    end
     label:SetJustifyH("LEFT")
     label:SetText(L(option.label))
     panel.texts[#panel.texts + 1] = { label, option.label }
 
     local check = CreateFrame("CheckButton", nil, page, "UICheckButtonTemplate")
-    FDJ.OwnFonts(check) -- ownfonts (2.0.8)
+    FDJ.OwnFonts(check)
     check:SetSize(30, 30)
     check:SetPoint("TOPLEFT", BOX_X, y)
     check.option = option
-    -- The label counts as part of the box: clicking or hovering it works too.
+    check.label = label
+
     check:SetHitRectInsets(-(BOX_X - LABEL_X), 0, 0, 0)
     check:SetScript("OnClick", function(self)
         local on = self:GetChecked() and true or false
         pcall(self.option.set, on)
         if self.option.refreshHome and FDJ.RefreshHomeCards then pcall(FDJ.RefreshHomeCards) end
-        -- a switch shown on two pages (RPG Mode) ticks on both
+
         if FDJ.RefreshSettingsChecks then pcall(FDJ.RefreshSettingsChecks) end
     end)
     local band = RowHover(page, y)
@@ -1072,16 +1236,16 @@ local function CreateOptionRow(page, option, y)
         GameTooltip:AddLine(L(self.option.tip), 1, 1, 1, true)
         GameTooltip:Show()
     end)
-    check:SetScript("OnLeave", function()
+    check:SetScript("OnLeave", function(self)
         band:Hide()
-        label:SetTextColor(1.00, 0.82, 0.00)
+        if self.fdjOff then label:SetTextColor(0.50, 0.50, 0.50) else label:SetTextColor(1.00, 0.82, 0.00) end
         if GameTooltip then GameTooltip:Hide() end
     end)
     panel.checks[#panel.checks + 1] = check
 end
 
--- A row with a slider (0-100%), e.g. Options > RPG Mode > Achievement
--- Popup sound. Letting go of it plays a sample (the RPG fanfare).
+
+
 local function CreateSliderRow(page, option, y)
     local label = page:CreateFontString(nil, "OVERLAY", "ForeverDJ_GameFontNormal")
     label:SetPoint("TOPLEFT", LABEL_X, y - 7)
@@ -1135,12 +1299,12 @@ local function CreateSliderRow(page, option, y)
     panel.sliders[#panel.sliders + 1] = slider
 end
 
--- A row of buttons, e.g. Options > RPG Mode > Export Progress / Import Progress.
+
 local function CreateButtonsRow(page, option, y)
     local x = LABEL_X
     for _, spec in ipairs(option.buttons) do
         local button = CreateFrame("Button", nil, page, "UIPanelButtonTemplate")
-        FDJ.OwnFonts(button) -- ownfonts (2.0.8)
+        FDJ.OwnFonts(button)
         button:SetSize(spec.width or 150, 24)
         button:SetPoint("TOPLEFT", page, "TOPLEFT", x, y - 6)
         button:SetText(L(spec.label))
@@ -1195,8 +1359,8 @@ local function BuildDiscordPage(page)
     end)
     link:SetScript("OnEditFocusLost", function(self) self:HighlightText(0, 0) end)
 
-    -- Never take the keyboard by itself (it would block key bindings);
-    -- clicking the box selects the link for Ctrl+C.
+
+
     page:SetScript("OnShow", function()
         link:SetText(FDJ.DISCORD_LINK or "")
         link:ClearFocus()
@@ -1205,13 +1369,13 @@ local function BuildDiscordPage(page)
     end)
 end
 
--- exporttab (2.1.1, M 20 Nov 2026: "make an export tab before Discord at
--- the top ... everything is going to be in that tab"): what the /dj export
--- window shows, on the Options' own tab: the character's name and quests
--- done, the code (one line; a click selects all of it for Ctrl+C), the
--- website's address to paste it at, and how to copy it. The code is made
--- again each time the tab opens. Like the Discord tab, it never takes the
--- keyboard by itself (it would block key bindings).
+
+
+
+
+
+
+
 local function BuildExportPage(page)
     local y = PageTitle(page, "OPT_EXPORT")
     local info = page:CreateFontString(nil, "OVERLAY", "ForeverDJ_GameFontNormal")
@@ -1234,7 +1398,7 @@ local function BuildExportPage(page)
     code:SetScript("OnEditFocusLost", function(self) self:HighlightText(0, 0) end)
     code:SetScript("OnEscapePressed", function(self) self:ClearFocus() end)
     code:SetScript("OnEnterPressed", function(self) self:ClearFocus() end)
-    -- Typing into it would only corrupt the code, so put it straight back.
+
     code:SetScript("OnTextChanged", function(self, byUser)
         if byUser then
             self:SetText(page.code or "")
@@ -1256,10 +1420,10 @@ local function BuildExportPage(page)
         codeBg:SetBackdropBorderColor(0.28, 0.28, 0.28, 1)
     end
 
-    -- exportgo (2.1.1, M 20 Nov 2026: "the export link ... send the user to
-    -- the export option page, with the usual highlight on the code"): the
-    -- gold band that pulses on an option row opened from elsewhere
-    -- (PulseRow), here on the code's row; FDJ.OpenExportTab asks for it.
+
+
+
+
     local glow = page:CreateTexture(nil, "BACKGROUND", nil, 2)
     glow:SetPoint("LEFT", page, "LEFT", 10, 0)
     glow:SetPoint("RIGHT", page, "RIGHT", -10, 0)
@@ -1284,7 +1448,7 @@ local function BuildExportPage(page)
         pulse:Play()
     end
 
-    -- "Paste the code here:" and the website's address (a click selects it).
+
     local siteLabel = page:CreateFontString(nil, "OVERLAY", "ForeverDJ_GameFontNormal")
     siteLabel:SetPoint("TOPLEFT", code, "BOTTOMLEFT", -6, -26)
     panel.texts[#panel.texts + 1] = { siteLabel, "EXPORT_SITE" }
@@ -1312,10 +1476,10 @@ local function BuildExportPage(page)
     copy:SetTextColor(0.75, 0.72, 0.66)
     panel.texts[#panel.texts + 1] = { copy, "EXPORT_COPY" }
 
-    -- exporthidetab (2.1.1, M 20 Nov 2026: "at the bottom an option to toggle
-    -- on and off called hide export button on main page ... I'm always going
-    -- to give them options to use their UI as they wish"): the same switch as
-    -- General's, at the bottom of this tab, under a gold rule.
+
+
+
+
     local bottom = CreateFrame("Frame", nil, page)
     bottom:SetPoint("BOTTOMLEFT", 0, 8)
     bottom:SetPoint("BOTTOMRIGHT", 0, 8)
@@ -1331,10 +1495,10 @@ local function BuildExportPage(page)
         set = function(on) if FDJ.SetExportButtonHidden then FDJ.SetExportButtonHidden(on) end end,
     }, -4)
 
-    -- exportlag (2.1.1, M 20 Nov 2026: "when I click on the export tab ...
-    -- there is some lag"): the tab opens at once and the code is made the
-    -- next moment (a quicker compression too, Systems/CharacterExport.lua).
-    -- Leaving the tab before then makes nothing.
+
+
+
+
     local function Fill()
         local ok, text, questCount, name = false, nil, nil, nil
         if FDJ.BuildExportCode then ok, text, questCount, name = pcall(FDJ.BuildExportCode) end
@@ -1346,12 +1510,12 @@ local function BuildExportPage(page)
             info:SetText(L("EXPORT_ERROR"))
         end
         code:SetText(page.code)
-        if code.SetCursorPosition then code:SetCursorPosition(0) end -- show the start
-        if page.pulseWanted then -- exportgo: opened from the Export button
+        if code.SetCursorPosition then code:SetCursorPosition(0) end
+        if page.pulseWanted then
             page.pulseWanted = nil
-            -- pulseonce (2.1.1, M 20 Nov 2026: "only once, not every time we
-            -- open it or we click on it"): the first time only, for good
-            -- (once per account, exportPulseSeen).
+
+
+
             local db = ForeverDungeonJournalDB
             if type(db) == "table" and not db.exportPulseSeen then
                 db.exportPulseSeen = true
@@ -1377,20 +1541,20 @@ local function BuildExportPage(page)
     page:SetScript("OnHide", function() page.fillToken = (page.fillToken or 0) + 1 end)
 end
 
--- BEGIN scrollpages (2.0.10)
--- An options page whose rows don't fit (General with the key bind, RPG Mode
--- with the slider and the Export / Import buttons) scrolls: mouse wheel, or
--- the scroll bar on the page's right. The bar is the game's own (Options >
--- Game: thin track, arrows at both ends, bronze thumb, its sounds) and only
--- shows when the page has more rows than fit. The page title and its gold
--- rule stay put; only the rows move.
-local SCROLL_TOP = 58       -- just under the page title's gold rule (-52)
-local SCROLL_BOTTOM = 6     -- just above the box's bottom edge
-local SCROLL_BAR_SPACE = 24 -- right of the rows, for the bar
-local SCROLL_STEP = 35      -- one wheel notch: one row
 
--- The game's scroll bar (MinimalScrollBar), wired to the scroll frame the
--- way the game does it (ScrollUtil.InitScrollFrameWithScrollBar).
+
+
+
+
+
+
+local SCROLL_TOP = 58
+local SCROLL_BOTTOM = 6
+local SCROLL_BAR_SPACE = 24
+local SCROLL_STEP = 35
+
+
+
 local function GameScrollBar(page, scroll)
     if not (ScrollUtil and ScrollUtil.InitScrollFrameWithScrollBar) then return nil end
     local ok, bar = pcall(CreateFrame, "EventFrame", nil, page, "MinimalScrollBar")
@@ -1405,8 +1569,8 @@ local function GameScrollBar(page, scroll)
     return bar
 end
 
--- Clients without it: a plain bar in the same colours (dark track, bronze
--- thumb), same mouse wheel.
+
+
 local function PlainScrollBar(page, scroll)
     local bar = CreateFrame("Slider", nil, page)
     bar:SetOrientation("VERTICAL")
@@ -1443,8 +1607,8 @@ local function PlainScrollBar(page, scroll)
     return bar
 end
 
--- The page's rows go on the frame this returns (page.content). y for the
--- first row: the same spot on screen as before the pages scrolled.
+
+
 local function ScrollPage(page, titleY)
     local scroll = CreateFrame("ScrollFrame", nil, page)
     scroll:SetPoint("TOPLEFT", 0, -SCROLL_TOP)
@@ -1459,7 +1623,7 @@ local function ScrollPage(page, titleY)
     local bar = GameScrollBar(page, scroll) or PlainScrollBar(page, scroll)
     page.scrollBar = bar
 
-    -- The bar only when the rows don't all fit.
+
     local function Refresh()
         if scroll.UpdateScrollChildRect then scroll:UpdateScrollChildRect() end
         local view = scroll:GetHeight() or 0
@@ -1478,7 +1642,7 @@ local function ScrollPage(page, titleY)
     return content, titleY + SCROLL_TOP
 end
 
--- Bring an option's row into view on its page (Options opened at a line).
+
 local function ScrollRowIntoView(row)
     local content = row and row:GetParent()
     local scroll = content and content.fdjScroll
@@ -1499,7 +1663,7 @@ local function ScrollRowIntoView(row)
     target = math.max(0, math.min(range, target))
     if math.abs(target - current) > 0.5 then scroll:SetVerticalScroll(target) end
 end
--- END scrollpages
+
 
 local function CreatePanel()
     panel = CreateFrame("Frame", "ForeverDungeonJournalSettings", UIParent, "BackdropTemplate")
@@ -1513,8 +1677,8 @@ local function CreatePanel()
     panel:RegisterForDrag("LeftButton")
     panel:SetScript("OnDragStart", panel.StartMoving)
     panel:SetScript("OnDragStop", panel.StopMovingOrSizing)
-    -- Drag the bottom-right corner to make the whole panel bigger or smaller
-    -- (text included: it scales, it does not just add empty space). Kept.
+
+
     local function Scale() return (ForeverDungeonJournalDB and ForeverDungeonJournalDB.optionsScale) or 1 end
     panel:SetScale(Scale())
     local function PinTopLeft(newScale)
@@ -1569,7 +1733,7 @@ local function CreatePanel()
 
     panel.checks, panel.keybinds, panel.texts = {}, {}, {}
 
-    -- Slim title bar.
+
     local bar = panel:CreateTexture(nil, "BACKGROUND", nil, 2)
     bar:SetPoint("TOPLEFT", 7, -7)
     bar:SetPoint("TOPRIGHT", -7, -7)
@@ -1601,10 +1765,10 @@ local function CreatePanel()
     version:SetPoint("LEFT", panel, "TOPLEFT", 12, -12)
     version:SetText(Version())
     local close = CreateFrame("Button", nil, panel, "UIPanelCloseButton")
-    close:SetPoint("CENTER", panel, "TOPRIGHT", -13, -13) -- on the frame corner, like the game's
+    close:SetPoint("CENTER", panel, "TOPRIGHT", -13, -13)
     close:SetScript("OnClick", function() panel:Hide() end)
 
-    -- Content box (the tabs sit on its top edge).
+
     local box = CreateFrame("Frame", nil, panel, "BackdropTemplate")
     box:SetPoint("TOPLEFT", 14, -66)
     box:SetPoint("BOTTOMRIGHT", -14, 44)
@@ -1618,7 +1782,7 @@ local function CreatePanel()
     box:SetBackdropBorderColor(0.50, 0.39, 0.31, 1)
     box:SetFrameLevel(panel:GetFrameLevel() + 4)
 
-    -- ---------------------------------------------------- tab 1: options
+
     local optionsView = CreateFrame("Frame", nil, box)
     optionsView:SetAllPoints(box)
     local divider = Line(optionsView, BRONZE[1], BRONZE[2], BRONZE[3], 0.8)
@@ -1638,7 +1802,7 @@ local function CreatePanel()
 
     local pages, entries = {}, {}
     local page, y
-    local rows, bottom -- scrollpages (2.0.10): the page's scrolling part, where its rows go; its last row's bottom
+    local rows, bottom
     for _, option in ipairs(OPTIONS) do
         if option.header then
             page = CreateFrame("Frame", nil, optionsView)
@@ -1668,7 +1832,7 @@ local function CreatePanel()
             bottom = y - 32
             y = y - 35
         end
-        -- the scrolling part is as tall as the page's rows reach (+ a little air)
+
         if rows and bottom then rows:SetHeight(math.max(1, -bottom + 4)) end
     end
 
@@ -1703,27 +1867,27 @@ local function CreatePanel()
         e:SetScript("OnLeave", function(self) if panel.selectedPage ~= i then self.text:SetTextColor(1, 0.82, 0) end end)
         entries[i] = e
     end
-    -- Underline only on the open entry.
+
     local baseSelect = SelectPage
     SelectPage = function(index)
         baseSelect(index)
         for i, e in ipairs(entries) do e.underline:SetShown(i == index) end
     end
 
-    -- ---------------------------------------------------- tab 2: Export
-    -- exporttab (2.1.1): the character code, before Discord (BuildExportPage)
+
+
     local exportView = CreateFrame("Frame", nil, box)
     exportView:SetAllPoints(box)
     exportView:Hide()
     BuildExportPage(exportView)
-    panel.exportView, panel.exportTab = exportView, 2 -- exportgo (FDJ.OpenExportTab)
+    panel.exportView, panel.exportTab = exportView, 2
 
-    -- ---------------------------------------------------- tab 3: Discord
+
     local discordView = CreateFrame("Frame", nil, box)
     discordView:SetAllPoints(box)
     BuildDiscordPage(discordView)
 
-    -- ------------------------------------------------------------- tabs
+
     local views = { optionsView, exportView, discordView }
     local tabKeys = { "OPT_TAB_OPTIONS", "RUNLOG_EXPORT", "OPT_DISCORD" }
     panel.tabs = {}
@@ -1744,8 +1908,8 @@ local function CreatePanel()
         tab.fill:SetPoint("TOPLEFT", 2, -2)
         tab.fill:SetPoint("BOTTOMRIGHT", -2, 0)
         tab.fill:SetTexture("Interface\\Buttons\\WHITE8X8")
-        -- Options_Tab_* / Options_Tab_Active_* are the art of the game's
-        -- "Game" / "AddOns" tabs; fall back to drawn lines without them.
+
+
         local hasAtlas = C_Texture and C_Texture.GetAtlasInfo and C_Texture.GetAtlasInfo("Options_Tab_Middle")
         if hasAtlas then
             tab.fill:SetAlpha(0)
@@ -1789,14 +1953,14 @@ local function CreatePanel()
         end
     end
 
-    -- BEGIN optsearch
+
     do
-        -- optsearch (2.1.1, M 20 Nov 2026: "top right of the options, add a little
-        -- search that people can type in their option and just find it"): a search
-        -- box at the top right. Typing lists every option whose name or tip has
-        -- each word typed (any case), under its section's name, each with its own
-        -- box to tick (the same option as on its page). Emptied (the X, or a
-        -- section clicked on the left), the pages are back as they were.
+
+
+
+
+
+
         local results = CreateFrame("Frame", nil, optionsView)
         results:SetPoint("TOPLEFT", SIDEBAR_W + 1, 0)
         results:SetPoint("BOTTOMRIGHT", 0, 0)
@@ -1807,8 +1971,8 @@ local function CreatePanel()
         panel.texts[#panel.texts + 1] = { noneFound, "OPT_SEARCH_NONE" }
         noneFound:Hide()
 
-        -- Lower case, letters with accents and Cyrillic too (string.lower is
-        -- A-Z only); colour codes out.
+
+
         local function Fold(text)
             local s = tostring(text or ""):gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", ""):lower()
             s = s:gsub("\195([\128-\158])", function(c)
@@ -1832,7 +1996,7 @@ local function CreatePanel()
             return Fold(table.concat(parts, " "))
         end
 
-        -- One row per option found, made the first time it is found.
+
         local mirrors, sectionNames = {}, {}
         local function Mirror(option)
             local holder = mirrors[option]
@@ -1934,7 +2098,7 @@ local function CreatePanel()
             RefreshValues()
         end
 
-        -- The box, in the journal's own search box style (smaller).
+
         local search = CreateFrame("EditBox", "ForeverDungeonJournalSettingsSearch", panel, "BackdropTemplate")
         search:SetSize(176, 22)
         search:SetPoint("BOTTOMRIGHT", box, "TOPRIGHT", -4, 4)
@@ -1984,7 +2148,7 @@ local function CreatePanel()
         search:SetScript("OnEnterPressed", function(self) self:ClearFocus() end)
         panel.searchBox = search
 
-        -- A section clicked on the left: its page, the search emptied.
+
         for _, e in ipairs(entries) do
             e:HookScript("OnClick", function()
                 if searching then
@@ -1993,16 +2157,16 @@ local function CreatePanel()
                 end
             end)
         end
-        -- Closed: the search is emptied (Options opens on its pages again).
+
         panel:HookScript("OnHide", function()
             search:ClearFocus()
             if (search:GetText() or "") ~= "" then search:SetText("") end
         end)
     end
-    -- END optsearch
 
-    -- noclose (2.0.9): no Close button at the bottom; the X in the title bar
-    -- (and Esc) close the panel.
+
+
+
 
     panel:SetScript("OnShow", function(self)
         for _, entry in ipairs(self.texts) do entry[1]:SetText(L(entry[2])) end
@@ -2020,13 +2184,26 @@ local function CreatePanel()
     panel:Hide()
 end
 
--- Ticks follow changes made elsewhere while the panel is open (the WoW
--- Forever emblem).
+
+
 function FDJ.RefreshSettingsChecks()
     if not (panel and panel.checks) then return end
+    local on = {}
     for _, check in ipairs(panel.checks) do
         local ok, value = pcall(check.option.get)
         check:SetChecked(ok and value or false)
+        on[check.option.label] = ok and value and true or false
+    end
+
+    for _, check in ipairs(panel.checks) do
+        local parent = check.option.child
+        if parent and on[parent] ~= nil then
+            check.fdjOff = not on[parent]
+            if check.fdjOff then check:Disable() else check:Enable() end
+            if check.label then
+                if check.fdjOff then check.label:SetTextColor(0.50, 0.50, 0.50) else check.label:SetTextColor(1.00, 0.82, 0.00) end
+            end
+        end
     end
 end
 
@@ -2035,12 +2212,12 @@ function FDJ.ToggleSettingsPanel()
     if panel:IsShown() then panel:Hide() else panel:Show() end
 end
 
--- ---------------------------------------------------------------------------
--- AddOn drawer (the addon list button next to the minimap on newer clients,
--- where Leatrix and others appear). Wired up in the .toc; clients without the
--- drawer simply ignore those lines.
---   left-click: open / close the journal     right-click: options
--- ---------------------------------------------------------------------------
+
+
+
+
+
+
 function ForeverDungeonJournal_OnAddonCompartmentClick(_, mouseButton)
     if mouseButton == "RightButton" then
         if FDJ.ToggleSettingsPanel then FDJ.ToggleSettingsPanel() end
@@ -2062,9 +2239,9 @@ function ForeverDungeonJournal_OnAddonCompartmentLeave()
     if GameTooltip then GameTooltip:Hide() end
 end
 
--- BEGIN rpgintro
--- Open the options on the page that holds one option and make its row pulse
--- gold a few times (the RPG Mode note's "Disable in Options" button).
+
+
+
 local function PulseRow(check)
     if not check.fdjPulse then
         local page = check:GetParent()
@@ -2093,9 +2270,9 @@ local function PulseRow(check)
     check.fdjPulse:Play()
 end
 
--- exportgo (2.1.1, M 20 Nov 2026: "the export link to just send the user to
--- the export option page, with the usual highlight on the code"): the
--- Options open on the Export tab, and once the code is made its row pulses.
+
+
+
 function FDJ.OpenExportTab()
     if not panel then CreatePanel() end
     panel.selectedTab = panel.exportTab or 2
@@ -2105,7 +2282,7 @@ function FDJ.OpenExportTab()
     if panel.Raise then panel:Raise() end
 end
 
--- quiet: just open that page, no flashing row.
+
 function FDJ.OpenSettingsAt(label, quiet)
     if not panel then CreatePanel() end
     local pageIndex, pages = 1, 0
@@ -2121,8 +2298,8 @@ function FDJ.OpenSettingsAt(label, quiet)
     if panel:IsShown() then panel:Hide() end
     panel:Show()
     if panel.Raise then panel:Raise() end
-    -- scrollpages (2.0.10): a row lower down the page scrolls into view
-    -- (once the panel has its size, the next moment).
+
+
     local function Reveal()
         for _, check in ipairs(panel.checks or {}) do
             if check.option and check.option.label == label then ScrollRowIntoView(check) end
@@ -2134,14 +2311,14 @@ function FDJ.OpenSettingsAt(label, quiet)
         if check.option and check.option.label == label then PulseRow(check) end
     end
 end
--- END rpgintro
 
--- BEGIN hideunavailable
--- 2.0.11 (M 18 Nov 2026: "give players an option to Hide unavailable quests,
--- this option will then be auto unticked if we change a quest from
--- unavailable back to viable"). The quests the data marks unavailable
--- (unavailable = true, or unavailableRaces) are saved with the option; at
--- login, if one of them is no longer marked, the option turns itself off.
+
+
+
+
+
+
+
 do
     local strings = {
         enUS = { OPT_HIDE_UNAVAILABLE = "Hide unavailable quests",
@@ -2175,7 +2352,7 @@ do
         end
     end
 
-    -- Every quest the data marks unavailable now (quest ID -> true).
+
     FDJ.UnavailableQuestIDs = function()
         local ids = {}
         for _, dungeon in pairs(FDJ.DB or {}) do
@@ -2208,9 +2385,45 @@ do
         watcher:SetScript("OnEvent", function() pcall(FDJ.CheckHideUnavailable) end)
     end
 end
--- END hideunavailable
 
--- BEGIN hidedone
+
+
+do
+    local strings = {
+        enUS = { OPT_HIDE_BREADCRUMBS = "Hide breadcrumb quests",
+            OPT_HIDE_BREADCRUMBS_TIP = "Leaves out the optional breadcrumb quests: the Breadcrumb Quests section at the bottom of a dungeon's quest list, and the breadcrumbs before step 1 in quest chains." },
+        deDE = { OPT_HIDE_BREADCRUMBS = "Hinführungsquests ausblenden",
+            OPT_HIDE_BREADCRUMBS_TIP = "Lässt die optionalen Hinführungsquests weg: den Abschnitt Hinführungsquests unten in der Questliste eines Dungeons und die Hinführungsquests vor Schritt 1 in Questreihen." },
+        frFR = { OPT_HIDE_BREADCRUMBS = "Masquer les quêtes d'introduction",
+            OPT_HIDE_BREADCRUMBS_TIP = "Retire les quêtes d'introduction facultatives : la section des quêtes d'introduction en bas de la liste des quêtes d'un donjon, et celles placées avant l'étape 1 dans les suites de quêtes." },
+        esES = { OPT_HIDE_BREADCRUMBS = "Ocultar misiones de introducción",
+            OPT_HIDE_BREADCRUMBS_TIP = "Quita las misiones de introducción opcionales: la sección de misiones de introducción al final de la lista de misiones de una mazmorra y las que aparecen antes del paso 1 en las cadenas de misiones." },
+        itIT = { OPT_HIDE_BREADCRUMBS = "Nascondi missioni introduttive",
+            OPT_HIDE_BREADCRUMBS_TIP = "Toglie le missioni introduttive facoltative: la sezione delle missioni introduttive in fondo all'elenco delle missioni di una spedizione e quelle prima del passo 1 nelle catene di missioni." },
+        ptBR = { OPT_HIDE_BREADCRUMBS = "Ocultar missões introdutórias",
+            OPT_HIDE_BREADCRUMBS_TIP = "Tira as missões introdutórias opcionais: a seção de missões introdutórias no fim da lista de missões de uma masmorra e as que aparecem antes da etapa 1 nas cadeias de missões." },
+        ruRU = { OPT_HIDE_BREADCRUMBS = "Скрывать вводные задания",
+            OPT_HIDE_BREADCRUMBS_TIP = "Убирает необязательные вводные задания: раздел вводных заданий внизу списка заданий подземелья и вводные задания перед шагом 1 в цепочках." },
+        koKR = { OPT_HIDE_BREADCRUMBS = "안내 퀘스트 숨기기",
+            OPT_HIDE_BREADCRUMBS_TIP = "선택 사항인 안내 퀘스트를 숨깁니다. 던전 퀘스트 목록 아래의 안내 퀘스트 항목과 연계 퀘스트의 1단계 앞에 있는 안내 퀘스트가 사라집니다." },
+        zhCN = { OPT_HIDE_BREADCRUMBS = "隐藏引导任务",
+            OPT_HIDE_BREADCRUMBS_TIP = "不显示可选的引导任务：副本任务列表底部的引导任务部分，以及任务链中第1步之前的引导任务。" },
+        zhTW = { OPT_HIDE_BREADCRUMBS = "隱藏引導任務",
+            OPT_HIDE_BREADCRUMBS_TIP = "不顯示可選的引導任務：副本任務列表底部的引導任務部分，以及任務鏈中第1步之前的引導任務。" },
+    }
+    strings.esMX = strings.esES
+    for locale, entries in pairs(strings) do
+        local t = FDJ.Locales and FDJ.Locales[locale]
+        if t then
+            for key, value in pairs(entries) do
+                if t[key] == nil then t[key] = value end
+            end
+        end
+    end
+end
+
+
+
 do
     local strings = {
         enUS = { OPT_HIDE_DONE_QUESTS = "Hide completed quests",
@@ -2244,9 +2457,9 @@ do
         end
     end
 end
--- END hidedone
 
--- lootoptions (2.0.11): Options > Loot.
+
+
 do
     local strings = {
         enUS = { OPT_LOOT = "Loot",
@@ -2281,7 +2494,103 @@ do
     end
 end
 
--- optsearch (2.1.1): the Options search box's texts.
+
+do
+    local strings = {
+        enUS = { OPT_HIDE_MAP_LIVE_BUTTON = "Hide \"Disable Live Position\" button", OPT_HIDE_MAP_LIVE_BUTTON_TIP = "Hides the Disable Live Position box on the dungeon maps. The live position itself is not changed." },
+        deDE = { OPT_HIDE_MAP_LIVE_BUTTON = "Schaltfläche „Live-Position deaktivieren“ ausblenden", OPT_HIDE_MAP_LIVE_BUTTON_TIP = "Blendet das Feld „Live-Position deaktivieren“ auf den Dungeonkarten aus. Die Live-Position selbst bleibt unverändert." },
+        frFR = { OPT_HIDE_MAP_LIVE_BUTTON = "Masquer le bouton « Désactiver la position en direct »", OPT_HIDE_MAP_LIVE_BUTTON_TIP = "Masque le cadre « Désactiver la position en direct » sur les cartes de donjon. La position en direct elle-même ne change pas." },
+        esES = { OPT_HIDE_MAP_LIVE_BUTTON = "Ocultar el botón «Desactivar la posición en directo»", OPT_HIDE_MAP_LIVE_BUTTON_TIP = "Oculta el recuadro «Desactivar la posición en directo» de los mapas de mazmorra. La posición en directo no cambia." },
+        itIT = { OPT_HIDE_MAP_LIVE_BUTTON = "Nascondi il pulsante «Disattiva la posizione in tempo reale»", OPT_HIDE_MAP_LIVE_BUTTON_TIP = "Nasconde il riquadro «Disattiva la posizione in tempo reale» sulle mappe delle spedizioni. La posizione in tempo reale non cambia." },
+        ptBR = { OPT_HIDE_MAP_LIVE_BUTTON = "Ocultar o botão “Desativar a posição ao vivo”", OPT_HIDE_MAP_LIVE_BUTTON_TIP = "Oculta a caixa “Desativar a posição ao vivo” nos mapas de masmorra. A posição ao vivo em si não muda." },
+        ruRU = { OPT_HIDE_MAP_LIVE_BUTTON = "Скрыть кнопку «Отключить позицию в реальном времени»", OPT_HIDE_MAP_LIVE_BUTTON_TIP = "Скрывает поле «Отключить позицию в реальном времени» на картах подземелий. Сама позиция в реальном времени не меняется." },
+        koKR = { OPT_HIDE_MAP_LIVE_BUTTON = "'실시간 위치 끄기' 버튼 숨기기", OPT_HIDE_MAP_LIVE_BUTTON_TIP = "던전 지도의 '실시간 위치 끄기' 상자를 숨깁니다. 실시간 위치 설정은 바뀌지 않습니다." },
+        zhCN = { OPT_HIDE_MAP_LIVE_BUTTON = "隐藏“禁用实时位置”按钮", OPT_HIDE_MAP_LIVE_BUTTON_TIP = "隐藏地下城地图上的“禁用实时位置”框。实时位置本身不会改变。" },
+        zhTW = { OPT_HIDE_MAP_LIVE_BUTTON = "隱藏「停用即時位置」按鈕", OPT_HIDE_MAP_LIVE_BUTTON_TIP = "隱藏地城地圖上的「停用即時位置」框。即時位置本身不會改變。" },
+    }
+    strings.esMX = strings.esES
+    for locale, entries in pairs(strings) do
+        local t = FDJ.Locales and FDJ.Locales[locale]
+        if t then
+            for key, value in pairs(entries) do
+                if t[key] == nil then t[key] = value end
+            end
+        end
+    end
+end
+
+
+
+do
+    local strings = {
+        enUS = { OPT_MAPS = "Maps",
+            OPT_HIDE_MAP_BOSS_BUTTON = "Hide Boss icons button", OPT_HIDE_MAP_BOSS_BUTTON_TIP = "Hides the Boss icons box (- and +) at the bottom left of the dungeon maps. The boss icons keep the size you set.",
+            OPT_HIDE_MAP_QUESTS_BUTTON = "Hide quests button", OPT_HIDE_MAP_QUESTS_BUTTON_TIP = "Hides the Hide quests box on the dungeon maps. The quests stay shown or hidden as you left them." },
+        deDE = { OPT_MAPS = "Karten",
+            OPT_HIDE_MAP_BOSS_BUTTON = "Schaltfläche „Boss-Symbole“ ausblenden", OPT_HIDE_MAP_BOSS_BUTTON_TIP = "Blendet das Feld „Boss-Symbole“ (- und +) unten links auf den Dungeonkarten aus. Die Boss-Symbole behalten die eingestellte Größe.",
+            OPT_HIDE_MAP_QUESTS_BUTTON = "Schaltfläche „Quests ausblenden“ ausblenden", OPT_HIDE_MAP_QUESTS_BUTTON_TIP = "Blendet das Feld „Quests ausblenden“ auf den Dungeonkarten aus. Die Quests bleiben so angezeigt oder ausgeblendet, wie du sie gelassen hast." },
+        frFR = { OPT_MAPS = "Cartes",
+            OPT_HIDE_MAP_BOSS_BUTTON = "Masquer le bouton « Icônes des boss »", OPT_HIDE_MAP_BOSS_BUTTON_TIP = "Masque le cadre « Icônes des boss » (- et +) en bas à gauche des cartes de donjon. Les icônes des boss gardent la taille choisie.",
+            OPT_HIDE_MAP_QUESTS_BUTTON = "Masquer le bouton « Masquer les quêtes »", OPT_HIDE_MAP_QUESTS_BUTTON_TIP = "Masque le cadre « Masquer les quêtes » sur les cartes de donjon. Les quêtes restent affichées ou masquées comme vous les avez laissées." },
+        esES = { OPT_MAPS = "Mapas",
+            OPT_HIDE_MAP_BOSS_BUTTON = "Ocultar el botón «Iconos de jefes»", OPT_HIDE_MAP_BOSS_BUTTON_TIP = "Oculta el recuadro «Iconos de jefes» (- y +) abajo a la izquierda de los mapas de mazmorra. Los iconos de jefes mantienen el tamaño elegido.",
+            OPT_HIDE_MAP_QUESTS_BUTTON = "Ocultar el botón «Ocultar misiones»", OPT_HIDE_MAP_QUESTS_BUTTON_TIP = "Oculta el recuadro «Ocultar misiones» de los mapas de mazmorra. Las misiones siguen mostradas u ocultas como las dejaste." },
+        itIT = { OPT_MAPS = "Mappe",
+            OPT_HIDE_MAP_BOSS_BUTTON = "Nascondi il pulsante «Icone dei boss»", OPT_HIDE_MAP_BOSS_BUTTON_TIP = "Nasconde il riquadro «Icone dei boss» (- e +) in basso a sinistra sulle mappe delle spedizioni. Le icone dei boss mantengono la dimensione scelta.",
+            OPT_HIDE_MAP_QUESTS_BUTTON = "Nascondi il pulsante «Nascondi missioni»", OPT_HIDE_MAP_QUESTS_BUTTON_TIP = "Nasconde il riquadro «Nascondi missioni» sulle mappe delle spedizioni. Le missioni restano mostrate o nascoste come le hai lasciate." },
+        ptBR = { OPT_MAPS = "Mapas",
+            OPT_HIDE_MAP_BOSS_BUTTON = "Ocultar o botão “Ícones de chefes”", OPT_HIDE_MAP_BOSS_BUTTON_TIP = "Oculta a caixa “Ícones de chefes” (- e +) no canto inferior esquerdo dos mapas de masmorra. Os ícones dos chefes mantêm o tamanho escolhido.",
+            OPT_HIDE_MAP_QUESTS_BUTTON = "Ocultar o botão “Ocultar missões”", OPT_HIDE_MAP_QUESTS_BUTTON_TIP = "Oculta a caixa “Ocultar missões” nos mapas de masmorra. As missões continuam mostradas ou ocultas como você deixou." },
+        ruRU = { OPT_MAPS = "Карты",
+            OPT_HIDE_MAP_BOSS_BUTTON = "Скрыть кнопку «Значки боссов»", OPT_HIDE_MAP_BOSS_BUTTON_TIP = "Скрывает поле «Значки боссов» (- и +) в левом нижнем углу карт подземелий. Значки боссов сохраняют выбранный размер.",
+            OPT_HIDE_MAP_QUESTS_BUTTON = "Скрыть кнопку «Скрыть задания»", OPT_HIDE_MAP_QUESTS_BUTTON_TIP = "Скрывает поле «Скрыть задания» на картах подземелий. Задания остаются показанными или скрытыми, как вы их оставили." },
+        koKR = { OPT_MAPS = "지도",
+            OPT_HIDE_MAP_BOSS_BUTTON = "'우두머리 아이콘' 버튼 숨기기", OPT_HIDE_MAP_BOSS_BUTTON_TIP = "던전 지도 왼쪽 아래의 '우두머리 아이콘' 상자(- 및 +)를 숨깁니다. 우두머리 아이콘은 설정한 크기를 유지합니다.",
+            OPT_HIDE_MAP_QUESTS_BUTTON = "'퀘스트 숨기기' 버튼 숨기기", OPT_HIDE_MAP_QUESTS_BUTTON_TIP = "던전 지도의 '퀘스트 숨기기' 상자를 숨깁니다. 퀘스트는 마지막으로 둔 대로 표시되거나 숨겨집니다." },
+        zhCN = { OPT_MAPS = "地图",
+            OPT_HIDE_MAP_BOSS_BUTTON = "隐藏“首领图标”按钮", OPT_HIDE_MAP_BOSS_BUTTON_TIP = "隐藏地下城地图左下角的“首领图标”框（- 和 +）。首领图标保持你设置的大小。",
+            OPT_HIDE_MAP_QUESTS_BUTTON = "隐藏“隐藏任务”按钮", OPT_HIDE_MAP_QUESTS_BUTTON_TIP = "隐藏地下城地图上的“隐藏任务”框。任务保持你上次设置的显示或隐藏状态。" },
+        zhTW = { OPT_MAPS = "地圖",
+            OPT_HIDE_MAP_BOSS_BUTTON = "隱藏「首領圖示」按鈕", OPT_HIDE_MAP_BOSS_BUTTON_TIP = "隱藏地城地圖左下角的「首領圖示」框（- 和 +）。首領圖示保持你設定的大小。",
+            OPT_HIDE_MAP_QUESTS_BUTTON = "隱藏「隱藏任務」按鈕", OPT_HIDE_MAP_QUESTS_BUTTON_TIP = "隱藏地城地圖上的「隱藏任務」框。任務保持你上次設定的顯示或隱藏狀態。" },
+    }
+    strings.esMX = strings.esES
+    for locale, entries in pairs(strings) do
+        local t = FDJ.Locales and FDJ.Locales[locale]
+        if t then
+            for key, value in pairs(entries) do
+                if t[key] == nil then t[key] = value end
+            end
+        end
+    end
+end
+
+
+do
+    local strings = {
+        enUS = { OPT_LIVE_POSITION_OFF = "Disable Live Position", OPT_LIVE_POSITION_OFF_TIP = "Your position is no longer shown on the dungeon maps." },
+        deDE = { OPT_LIVE_POSITION_OFF = "Live-Position deaktivieren", OPT_LIVE_POSITION_OFF_TIP = "Deine Position wird auf den Dungeonkarten nicht mehr angezeigt." },
+        frFR = { OPT_LIVE_POSITION_OFF = "Désactiver la position en direct", OPT_LIVE_POSITION_OFF_TIP = "Votre position n'est plus affichée sur les cartes de donjon." },
+        esES = { OPT_LIVE_POSITION_OFF = "Desactivar la posición en directo", OPT_LIVE_POSITION_OFF_TIP = "Tu posición ya no se muestra en los mapas de mazmorra." },
+        itIT = { OPT_LIVE_POSITION_OFF = "Disattiva la posizione in tempo reale", OPT_LIVE_POSITION_OFF_TIP = "La tua posizione non viene più mostrata sulle mappe delle spedizioni." },
+        ptBR = { OPT_LIVE_POSITION_OFF = "Desativar a posição ao vivo", OPT_LIVE_POSITION_OFF_TIP = "Sua posição não é mais mostrada nos mapas de masmorra." },
+        ruRU = { OPT_LIVE_POSITION_OFF = "Отключить позицию в реальном времени", OPT_LIVE_POSITION_OFF_TIP = "Ваше положение больше не отображается на картах подземелий." },
+        koKR = { OPT_LIVE_POSITION_OFF = "실시간 위치 끄기", OPT_LIVE_POSITION_OFF_TIP = "던전 지도에 내 위치가 더 이상 표시되지 않습니다." },
+        zhCN = { OPT_LIVE_POSITION_OFF = "禁用实时位置", OPT_LIVE_POSITION_OFF_TIP = "地下城地图上不再显示你的位置。" },
+        zhTW = { OPT_LIVE_POSITION_OFF = "停用即時位置", OPT_LIVE_POSITION_OFF_TIP = "地城地圖上不再顯示你的位置。" },
+    }
+    strings.esMX = strings.esES
+    for locale, entries in pairs(strings) do
+        local t = FDJ.Locales and FDJ.Locales[locale]
+        if t then
+            for key, value in pairs(entries) do
+                if t[key] == nil then t[key] = value end
+            end
+        end
+    end
+end
+
+
 do
     local strings = {
         enUS = { OPT_SEARCH = "Search options", OPT_SEARCH_RESULTS = "Search results", OPT_SEARCH_NONE = "No options found." },

@@ -424,7 +424,7 @@ FDJ.ContentLocales.ptBR.quests = {
 FDJ.ContentLocales.ptBR.bosses = {
     ["Trash Drops"] = "Saque de inimigos comuns",
     ["Lordaeron Captain"] = "Capitão de Lordaeron",
-    -- Official client names (Wowhead Forever database, 2026-10-03).
+
     ["Faldrim Anvilmar"] = "Faldrim Sidermar",
     ["Plunder"] = "Pilhar",
     ["Durgen Dirgehammer"] = "Durgen Martelúgubre",
@@ -491,9 +491,9 @@ FDJ.ContentLocales.ptBR.bosses = {
 }
 
 FDJ.ContentLocales.ptBR.slotParts = {
-    -- isalien (2.1.1): relics (Wowhead Forever, the drop tables in this language)
+
     ["Relic"] = "Relíquia",
-    ["Libram"] = "Livreto",
+    ["Libram"] = "Livreto", ["Idol"] = "Ídolo",
     ["Totem"] = "Totem",
     ["Chest"] = "Torso",
     ["Leather"] = "Couro",
@@ -502,6 +502,8 @@ FDJ.ContentLocales.ptBR.slotParts = {
     ["Back"] = "Costas",
     ["Waist"] = "Cintura",
     ["Mail"] = "Malha",
+    ["Plate"] = "Placas",
+    ["Recipe"] = "Receita", ["Leatherworking"] = "Couraria", ["Blacksmithing"] = "Ferraria", ["Tailoring"] = "Alfaiataria", ["Enchanting"] = "Encantamento", ["Alchemy"] = "Alquimia", ["First Aid"] = "Primeiros Socorros", ["Cooking"] = "Culinária",
     ["Hands"] = "Mãos",
     ["Feet"] = "Pés",
     ["Legs"] = "Pernas",
