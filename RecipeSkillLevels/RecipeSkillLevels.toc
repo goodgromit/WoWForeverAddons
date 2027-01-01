@@ -1,0 +1,8 @@
+## Interface: 16001
+## Title: Recipe Skill Levels
+## Notes: 전문기술 창 레시피 목록에 숙련도 단계(주황/노랑/초록/회색)를 표시합니다.
+## Author: Gromit
+## Version: 1.0
+
+Data.lua
+RecipeSkillLevels.lua
